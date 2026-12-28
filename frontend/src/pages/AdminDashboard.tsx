@@ -31,9 +31,19 @@ function StatCard({ label, value, sub, accent }: { label: string; value: string 
 }
 
 export default function AdminDashboard() {
-  const { posts, deletePost, updatePost, postLikes } = usePosts();
+  const {
+    posts,
+    deletePost,
+    updatePost,
+    postLikes,
+    loading,
+    error,
+    refresh,
+  } = usePosts();
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [actionNotice, setActionNotice] = useState("");
   const [filter, setFilter] = useState<"all" | "published" | "draft">("all");
 
   const published = posts.filter((p) => p.status === "published");
@@ -46,10 +56,14 @@ export default function AdminDashboard() {
   const handleDelete = async (id: string) => {
     if (confirmDelete === id) {
       setConfirmDelete(null);
+      setActionError("");
+      setActionNotice("");
       try {
         await deletePost(id);
+        setActionNotice("Artículo eliminado");
       } catch (error) {
         console.error("Failed to delete post", error);
+        setActionError(error instanceof Error ? error.message : "No se pudo eliminar el artículo");
       }
     } else {
       setConfirmDelete(id);
@@ -58,10 +72,14 @@ export default function AdminDashboard() {
   };
 
   const toggleStatus = async (id: string, current: "published" | "draft") => {
+    setActionError("");
+    setActionNotice("");
     try {
       await updatePost(id, { status: current === "published" ? "draft" : "published" });
+      setActionNotice(current === "published" ? "Artículo enviado a borradores" : "Artículo publicado");
     } catch (error) {
       console.error("Failed to update status", error);
+      setActionError(error instanceof Error ? error.message : "No se pudo cambiar el estado");
     }
   };
 
@@ -78,14 +96,31 @@ export default function AdminDashboard() {
     fontFamily: "var(--font-sans)",
   });
 
+  if (loading && posts.length === 0) {
+    return (
+      <div role="status" style={{ padding: "32px 36px", color: "var(--muted-fg)" }}>
+        Cargando resumen…
+      </div>
+    );
+  }
+
+  if (error && posts.length === 0) {
+    return (
+      <div role="alert" style={{ padding: "32px 36px", color: "var(--muted-fg)" }}>
+        <p>No se pudieron cargar los artículos: {error}</p>
+        <button type="button" onClick={() => void refresh()}>Reintentar</button>
+      </div>
+    );
+  }
+
   return (
-    <div style={{ padding: "32px 36px", flex: 1, overflow: "auto" }}>
+    <div className="admin-dashboard" style={{ padding: "32px 36px", flex: 1, overflow: "auto" }}>
       {/* Page header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
         <div>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.625rem", fontWeight: 600, margin: 0 }}>Dashboard</h1>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.625rem", fontWeight: 600, margin: 0 }}>Resumen</h1>
           <p style={{ color: "var(--muted-fg)", margin: "4px 0 0", fontSize: "0.875rem" }}>
-            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+            {new Date().toLocaleDateString("es-MX", { weekday: "long", month: "long", day: "numeric" })}
           </p>
         </div>
         <Link
@@ -106,29 +141,45 @@ export default function AdminDashboard() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          New Post
+          Nuevo artículo
         </Link>
       </div>
 
       {/* Stats */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16, marginBottom: 36 }}>
-        <StatCard label="Total Posts" value={posts.length} sub={`${published.length} published`} />
-        <StatCard label="Published" value={published.length} accent />
-        <StatCard label="Drafts" value={drafts.length} sub="awaiting review" />
-        <StatCard label="Total Views" value={totalViews.toLocaleString()} sub={`avg ${avgViews.toLocaleString()}/post`} />
+        <StatCard label="Total artículos" value={posts.length} sub={`${published.length} publicados`} />
+        <StatCard label="Publicados" value={published.length} accent />
+        <StatCard label="Borradores" value={drafts.length} sub="pendientes de revisión" />
+        <StatCard label="Visualizaciones" value={totalViews.toLocaleString()} sub={`promedio ${avgViews.toLocaleString()}/artículo`} />
       </div>
+      {actionError && (
+        <div role="alert" style={{ marginBottom: 16, color: "#EF4444", fontSize: "0.875rem" }}>
+          {actionError}
+        </div>
+      )}
+      {actionNotice && (
+        <div role="status" style={{ marginBottom: 16, color: "var(--accent)", fontSize: "0.875rem" }}>
+          {actionNotice}
+        </div>
+      )}
+      {error && (
+        <div role="alert" style={{ marginBottom: 16, color: "#EF4444", fontSize: "0.875rem" }}>
+          <span>No se pudieron actualizar los artículos: {error} </span>
+          <button type="button" onClick={() => void refresh()}>Reintentar</button>
+        </div>
+      )}
 
       {/* Posts table */}
       <div style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden" }}>
         {/* Table header */}
         <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 600, margin: 0 }}>
-            All Posts
+            Artículos
           </h2>
           <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={() => setFilter("all")} style={filterPillStyle(filter === "all")}>All ({posts.length})</button>
-            <button onClick={() => setFilter("published")} style={filterPillStyle(filter === "published")}>Published ({published.length})</button>
-            <button onClick={() => setFilter("draft")} style={filterPillStyle(filter === "draft")}>Drafts ({drafts.length})</button>
+            <button onClick={() => setFilter("all")} style={filterPillStyle(filter === "all")}>Todos ({posts.length})</button>
+            <button onClick={() => setFilter("published")} style={filterPillStyle(filter === "published")}>Publicados ({published.length})</button>
+            <button onClick={() => setFilter("draft")} style={filterPillStyle(filter === "draft")}>Borradores ({drafts.length})</button>
           </div>
         </div>
 
@@ -137,7 +188,7 @@ export default function AdminDashboard() {
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                {["Title", "Category", "Status", "Views", "Likes", "Date", "Actions"].map((col) => (
+                {["Título", "Categoría", "Estado", "Vistas", "Me gusta", "Fecha", "Acciones"].map((col) => (
                   <th key={col} style={{
                     padding: "10px 20px",
                     textAlign: "left",
@@ -199,7 +250,7 @@ export default function AdminDashboard() {
                         transition: "all 0.15s",
                       }}
                     >
-                      {post.status}
+                      {post.status === "published" ? "Publicado" : "Borrador"}
                     </button>
                   </td>
                   <td style={{ padding: "14px 20px", color: "var(--muted-fg)", fontSize: "0.875rem", whiteSpace: "nowrap" }}>
@@ -209,7 +260,7 @@ export default function AdminDashboard() {
                     ❤️ {(postLikes[post.id]?.totalLikes ?? 0).toLocaleString()}
                   </td>
                   <td style={{ padding: "14px 20px", color: "var(--muted-fg)", fontSize: "0.8125rem", whiteSpace: "nowrap" }}>
-                    {new Date(post.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    {new Date(post.publishedAt).toLocaleDateString("es-MX", { month: "short", day: "numeric", year: "numeric" })}
                   </td>
                   <td style={{ padding: "14px 20px", whiteSpace: "nowrap" }}>
                     <div style={{ display: "flex", gap: 6 }}>
@@ -229,7 +280,7 @@ export default function AdminDashboard() {
                         onMouseOver={e => (e.currentTarget.style.borderColor = "var(--accent)")}
                         onMouseOut={e => (e.currentTarget.style.borderColor = "var(--border)")}
                       >
-                        Edit
+                        Editar
                       </button>
                       <Link
                         to={`/post/${post.slug}`}
@@ -246,7 +297,7 @@ export default function AdminDashboard() {
                         onMouseOver={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; (e.currentTarget as HTMLElement).style.color = "var(--foreground)"; }}
                         onMouseOut={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; (e.currentTarget as HTMLElement).style.color = "var(--muted-fg)"; }}
                       >
-                        View
+                        Ver
                       </Link>
                       <button
                         onClick={() => handleDelete(post.id)}
@@ -262,7 +313,7 @@ export default function AdminDashboard() {
                           transition: "all 0.15s",
                         }}
                       >
-                        {confirmDelete === post.id ? "Confirm" : "Delete"}
+                        {confirmDelete === post.id ? "Confirmar" : "Eliminar"}
                       </button>
                     </div>
                   </td>
@@ -273,8 +324,8 @@ export default function AdminDashboard() {
 
           {filtered.length === 0 && (
             <div style={{ padding: 48, textAlign: "center", color: "var(--muted-fg)" }}>
-              No posts found.
-              <Link to="/admin/posts/new" style={{ display: "block", color: "var(--accent)", marginTop: 8, fontSize: "0.875rem" }}>Create your first post →</Link>
+              No hay artículos.
+              <Link to="/admin/posts/new" style={{ display: "block", color: "var(--accent)", marginTop: 8, fontSize: "0.875rem" }}>Crear el primer artículo →</Link>
             </div>
           )}
         </div>

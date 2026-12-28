@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import type { Prisma } from "@prisma/client";
+import { rateLimit } from "express-rate-limit";
 import { prisma } from "../lib/prisma.js";
 import { fromDateString } from "../lib/date.js";
 import { toPostDto, type PostWithAuthor, type AboutForPosts } from "../lib/posts.js";
@@ -10,6 +11,16 @@ const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/mo
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
 const GEMINI_RETRYABLE_STATUS_CODES = new Set([500, 502, 503, 504]);
 const translationCache = new Map<string, string>();
+const MAX_TRANSLATION_CHARS = 14_000;
+const MAX_TRANSLATION_CACHE_SIZE = 500;
+const SUPPORTED_LANGUAGES = new Set(["en", "es"]);
+const translationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Se alcanzó el límite de traducciones. Inténtalo más tarde." },
+});
 
 class GeminiRateLimitError extends Error {
   constructor(message: string) {
@@ -91,6 +102,10 @@ async function translateText(text: string, targetLanguage: string, sourceLanguag
         throw new Error("Gemini translation response was empty");
       }
 
+      if (translationCache.size >= MAX_TRANSLATION_CACHE_SIZE) {
+        const oldestKey = translationCache.keys().next().value;
+        if (oldestKey) translationCache.delete(oldestKey);
+      }
       translationCache.set(cacheKey, translated);
       return translated;
     } catch (error) {
@@ -110,6 +125,10 @@ async function translatePostFields(
   targetLanguage: string,
   sourceLanguage: string,
 ): Promise<{ title: string; excerpt: string; content: string }> {
+  if (!fields.title.trim() && !fields.excerpt.trim()) {
+    return fields;
+  }
+
   const translated = await translateText(
     JSON.stringify({ title: fields.title, excerpt: fields.excerpt }),
     targetLanguage,
@@ -256,6 +275,7 @@ function handleError(res: Response, error: unknown) {
 router.get("/", async (_req, res) => {
   const [posts, about] = await Promise.all([
     prisma.post.findMany({
+      where: { status: "published" },
       include: { author: true, _count: { select: { likes: true } } },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     }),
@@ -265,28 +285,63 @@ router.get("/", async (_req, res) => {
   res.json(posts.map((p) => toPostDto(p, aboutAvatar)));
 });
 
-// Translate post fields using Gemini.
-router.post("/translate", async (req: Request, res) => {
-  try {
-    const body = req.body as {
-      title?: string;
-      excerpt?: string;
-      content?: string;
-      structuredContent?: boolean;
-      sourceLanguage?: string;
-      targetLanguage?: string;
-    };
+router.get("/admin", requireAuth, async (_req, res) => {
+  const [posts, about] = await Promise.all([
+    prisma.post.findMany({
+      include: { author: true, _count: { select: { likes: true } } },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    }),
+    prisma.about.findFirst({ select: { avatarImage: true } }),
+  ]);
+  const aboutAvatar = about?.avatarImage;
+  res.json(posts.map((post) => toPostDto(post, aboutAvatar)));
+});
 
-    const sourceLanguage = body.sourceLanguage || "auto";
-    const targetLanguage = body.targetLanguage || "es";
+// Translate post fields using Gemini.
+router.post("/translate", translationLimiter, async (req: Request, res) => {
+  try {
+    const body = req.body as Record<string, unknown> | null;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ message: "El cuerpo de la traducción no es válido." });
+    }
+    if (
+      ["title", "excerpt", "content"].some(
+        (key) => body[key] !== undefined && typeof body[key] !== "string",
+      )
+    ) {
+      return res.status(400).json({ message: "Los campos de texto deben ser cadenas." });
+    }
+
+    const sourceLanguage =
+      typeof body.sourceLanguage === "string" ? body.sourceLanguage : "auto";
+    const targetLanguage =
+      typeof body.targetLanguage === "string" ? body.targetLanguage : "es";
+    if (
+      !SUPPORTED_LANGUAGES.has(targetLanguage) ||
+      !["auto", "en", "es"].includes(sourceLanguage)
+    ) {
+      return res.status(400).json({ message: "El idioma solicitado no está permitido." });
+    }
 
     const fields = {
-      title: body.title?.trim() || "",
-      excerpt: body.excerpt?.trim() || "",
-      content: body.content?.trim() || "",
+      title: typeof body.title === "string" ? body.title.trim() : "",
+      excerpt: typeof body.excerpt === "string" ? body.excerpt.trim() : "",
+      content: typeof body.content === "string" ? body.content.trim() : "",
     };
+    const totalCharacters =
+      fields.title.length + fields.excerpt.length + fields.content.length;
+    if (
+      fields.title.length > 300 ||
+      fields.excerpt.length > 2_000 ||
+      totalCharacters > MAX_TRANSLATION_CHARS
+    ) {
+      return res.status(413).json({
+        message: `La traducción supera el límite de ${MAX_TRANSLATION_CHARS.toLocaleString("es-MX")} caracteres.`,
+      });
+    }
+
     const translated = await translatePostFields(fields, targetLanguage, sourceLanguage);
-    translated.content = body.structuredContent
+    translated.content = body.structuredContent === true
       ? await translateText(fields.content, targetLanguage, sourceLanguage)
       : await translatePostContent(fields.content, targetLanguage, sourceLanguage);
 
@@ -299,7 +354,7 @@ router.post("/translate", async (req: Request, res) => {
 });
 
 // Get a single post by id (used by the admin editor)
-router.get("/id/:id", async (req, res) => {
+router.get("/id/:id", requireAuth, async (req, res) => {
   const [post, about] = await Promise.all([
     prisma.post.findUnique({
       where: { id: req.params.id },
@@ -314,8 +369,8 @@ router.get("/id/:id", async (req, res) => {
 // Get a single post by slug (public)
 router.get("/:slug", async (req, res) => {
   const [post, about] = await Promise.all([
-    prisma.post.findUnique({
-      where: { slug: req.params.slug },
+    prisma.post.findFirst({
+      where: { slug: req.params.slug, status: "published" },
       include: { author: true, _count: { select: { likes: true } } },
     }),
     prisma.about.findFirst({ select: { avatarImage: true } }),
@@ -388,15 +443,12 @@ router.delete("/:id", requireAuth, async (req: Request, res) => {
 // Increment the view counter for a post
 router.post("/:id/view", async (req: Request, res) => {
   try {
-    const [updated, about] = await Promise.all([
-      prisma.post.update({
-        where: { id: req.params.id },
-        data: { views: { increment: 1 } },
-        include: { author: true, _count: { select: { likes: true } } },
-      }),
-      prisma.about.findFirst({ select: { avatarImage: true } }),
-    ]);
-    res.json(toPostDto(updated, about?.avatarImage));
+    const updated = await prisma.post.updateMany({
+      where: { id: req.params.id, status: "published" },
+      data: { views: { increment: 1 } },
+    });
+    if (!updated.count) return res.status(404).json({ message: "Post not found" });
+    res.json({ ok: true });
   } catch (error) {
     if (error instanceof Error && "code" in error && (error as { code: string }).code === "P2025") {
       return res.status(404).json({ message: "Post not found" });
@@ -414,7 +466,10 @@ router.post("/:id/like", async (req: Request, res) => {
       return res.status(400).json({ message: "sessionId is required" });
     }
 
-    const postExists = await prisma.post.findUnique({ where: { id: req.params.id } });
+    const postExists = await prisma.post.findFirst({
+      where: { id: req.params.id, status: "published" },
+      select: { id: true },
+    });
     if (!postExists) return res.status(404).json({ message: "Post not found" });
 
     // Check if like already exists
@@ -462,7 +517,10 @@ router.get("/:id/likes", async (req: Request, res) => {
       return res.status(400).json({ message: "sessionId query parameter is required" });
     }
 
-    const postExists = await prisma.post.findUnique({ where: { id: req.params.id } });
+    const postExists = await prisma.post.findFirst({
+      where: { id: req.params.id, status: "published" },
+      select: { id: true },
+    });
     if (!postExists) return res.status(404).json({ message: "Post not found" });
 
     const [totalLikes, userLike] = await Promise.all([

@@ -26,7 +26,7 @@ export function toPostDto(post: PostWithAuthor, aboutAvatar?: string) {
     author: {
       name: post.author.name,
       avatar: aboutAvatar || post.author.avatar,
-      bio: post.author.bio,
+      bio: "",
       twitter: post.author.twitter,
     },
   };

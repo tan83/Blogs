@@ -9,6 +9,9 @@ interface AboutInput {
   name?: string;
   headline?: string;
   bio?: string;
+  welcome?: string;
+  aboutTitle?: string;
+  aboutIntro?: string;
   avatarImage?: string;
   handle?: string;
   email?: string;
@@ -37,6 +40,9 @@ function normalizeAboutBody(body: unknown): AboutInput {
     name: typeof b.name === "string" ? b.name.trim() : undefined,
     headline: typeof b.headline === "string" ? b.headline.trim() : undefined,
     bio: typeof b.bio === "string" ? b.bio : undefined,
+    welcome: typeof b.welcome === "string" ? b.welcome : undefined,
+    aboutTitle: typeof b.aboutTitle === "string" ? b.aboutTitle.trim() : undefined,
+    aboutIntro: typeof b.aboutIntro === "string" ? b.aboutIntro : undefined,
     avatarImage: typeof b.avatarImage === "string" ? b.avatarImage : undefined,
     handle: typeof b.handle === "string" ? b.handle.trim() : undefined,
     email: typeof b.email === "string" ? b.email.trim() : undefined,
@@ -75,6 +81,9 @@ async function resolveAboutId(): Promise<string> {
       name: "",
       headline: "",
       bio: "",
+      welcome: "",
+      aboutTitle: "",
+      aboutIntro: "",
       avatarImage: "",
       handle: "",
       email: "",
@@ -100,9 +109,14 @@ function handleNotFound(res: Response, error: unknown, message: string) {
 
 // GET /api/about — public profile + experience
 router.get("/", async (_req, res) => {
-  const about = await prisma.about.findFirst({ include: { experience: true } });
-  if (!about) return res.status(404).json({ message: "About profile not found" });
-  res.json(toAboutDto(about));
+  try {
+    const about = await prisma.about.findFirst({ include: { experience: true } });
+    if (!about) return res.status(404).json({ message: "About profile not found" });
+    res.json(toAboutDto(about));
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
 });
 
 // PUT /api/about — update profile fields (admin only, experience managed separately)

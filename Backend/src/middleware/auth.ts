@@ -1,7 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-
-const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
+import { jwtSecret } from "../lib/jwtSecret.js";
 
 export interface AuthRequest extends Request {
   admin?: { id: string; email: string };
@@ -21,7 +20,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
       .find((part) => part.startsWith("token="));
 
     if (cookie) {
-      token = decodeURIComponent(cookie.slice("token=".length));
+      token = cookie.slice("token=".length);
     }
   }
 
@@ -30,11 +29,15 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
   }
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as {
-      id: string;
-      email: string;
-    };
-    req.admin = payload;
+    const payload = jwt.verify(token, jwtSecret);
+    if (
+      typeof payload === "string" ||
+      typeof payload.id !== "string" ||
+      typeof payload.email !== "string"
+    ) {
+      return res.status(401).json({ message: "Invalid or expired token" });
+    }
+    req.admin = { id: payload.id, email: payload.email };
     next();
   } catch {
     return res.status(401).json({ message: "Invalid or expired token" });

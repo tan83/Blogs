@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { marked } from "marked";
+import { Link, useParams } from "react-router";
 import { usePosts } from "@/context/PostsContext";
 import { api } from "@/lib/api";
+import { markdownHtml } from "@/lib/presentationHtml";
 import PostCard from "@/components/PostCard";
 import { LikeButton } from "@/components/LikeButton";
+import { categoryLabel, siteText, type SiteLanguage } from "@/lib/siteText";
 
 const CATEGORY_COLORS: Record<string, string> = {
   Engineering: "#3B82F6",
@@ -23,11 +24,19 @@ function ArrowLeft() {
 
 export default function PostDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const { getPostBySlug, posts, postLikes, toggleLike } = usePosts();
-  const navigate = useNavigate();
-  const [selectedLanguage, setSelectedLanguage] = useState<"original" | "en">(() => {
+  const {
+    getPostBySlug,
+    posts,
+    postLikes,
+    toggleLike,
+    loading,
+    error,
+    refresh,
+  } = usePosts();
+  const [selectedLanguage, setSelectedLanguage] = useState<SiteLanguage>(() => {
     return window.localStorage.getItem("blog-language") === "en" ? "en" : "original";
   });
+  const text = siteText[selectedLanguage];
   const [translatedTitle, setTranslatedTitle] = useState<string | null>(null);
   const [translatedExcerpt, setTranslatedExcerpt] = useState<string | null>(null);
   const [translatedContent, setTranslatedContent] = useState<string | null>(null);
@@ -41,13 +50,14 @@ export default function PostDetail() {
   const displayedContent = translatedContent ?? post?.content ?? "";
 
   useEffect(() => {
-    if (slug && !post) navigate("/", { replace: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [slug, post, navigate]);
+  }, [slug]);
 
   useEffect(() => {
     if (!post) return;
-    api(`/posts/${post.id}/view`, { method: "POST" }).catch(() => {});
+    api(`/posts/${post.id}/view`, { method: "POST" }).catch((error) => {
+      console.error("Failed to record article view", error);
+    });
   }, [post?.id]);
 
   useEffect(() => {
@@ -69,10 +79,12 @@ export default function PostDetail() {
         setTranslationError(null);
         return;
       }
+      setSelectedLanguage(language);
       void handleTranslate(language);
     };
     window.addEventListener("blog-language-change", handleExternalLanguageChange);
     if (window.localStorage.getItem("blog-language") === "en" && post) {
+      setSelectedLanguage("en");
       void handleTranslate("en");
     }
     return () => window.removeEventListener("blog-language-change", handleExternalLanguageChange);
@@ -84,6 +96,7 @@ export default function PostDetail() {
     try {
       setTranslating(true);
       setTranslationError(null);
+      setSelectedLanguage(language);
       const result = await api<{ title?: string; excerpt?: string; content?: string }>('/posts/translate', {
         method: 'POST',
         body: JSON.stringify({
@@ -98,10 +111,9 @@ export default function PostDetail() {
       setTranslatedTitle(result.title || post.title);
       setTranslatedExcerpt(result.excerpt || post.excerpt);
       setTranslatedContent(result.content || post.content);
-      setSelectedLanguage(language);
     } catch (error) {
       console.error('Translation failed', error);
-      setTranslationError(error instanceof Error ? error.message : 'No se pudo traducir el post');
+      setTranslationError(error instanceof Error ? error.message : text.translationFailedArticle);
     } finally {
       setTranslating(false);
     }
@@ -109,7 +121,7 @@ export default function PostDetail() {
 
   const htmlContent = useMemo(() => {
     if (!post) return "";
-    return marked.parse(displayedContent) as string;
+    return markdownHtml(displayedContent);
   }, [displayedContent, post]);
 
   const related = useMemo(() => {
@@ -119,7 +131,31 @@ export default function PostDetail() {
       .slice(0, 3);
   }, [post, posts]);
 
-  if (!post) return null;
+  if (!post && loading) {
+    return (
+      <p role="status" style={{ maxWidth: 740, margin: "48px auto", padding: "0 24px", color: "var(--muted-fg)" }}>
+        {text.loadingArticle}
+      </p>
+    );
+  }
+
+  if (!post && error) {
+    return (
+      <div role="alert" style={{ maxWidth: 740, margin: "48px auto", padding: "0 24px" }}>
+        <p>{text.cannotLoadArticle} {error}</p>
+        <button type="button" onClick={() => void refresh()}>{text.retry}</button>
+      </div>
+    );
+  }
+
+  if (!post) {
+    return (
+      <div style={{ maxWidth: 740, margin: "48px auto", padding: "0 24px" }}>
+        <p>{text.notFound}</p>
+        <Link to="/">{text.backToArticles}</Link>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -142,7 +178,7 @@ export default function PostDetail() {
             onMouseOver={e => (e.currentTarget.style.color = "var(--foreground)")}
             onMouseOut={e => (e.currentTarget.style.color = "var(--muted-fg)")}
           >
-            <ArrowLeft /> Back to blog
+            <ArrowLeft /> {text.backToArticles}
           </Link>
         </div>
 
@@ -155,7 +191,7 @@ export default function PostDetail() {
           color: CATEGORY_COLORS[post.category] || "var(--accent)",
           fontFamily: "var(--font-mono)",
         }}>
-          {post.category}
+          {categoryLabel(post.category, selectedLanguage)}
         </span>
 
         {/* Title */}
@@ -200,18 +236,19 @@ export default function PostDetail() {
           </div>
           <div style={{ width: 1, height: 32, backgroundColor: "var(--border)" }} />
           <div style={{ fontSize: "0.8125rem", color: "var(--muted-fg)", display: "flex", gap: 16, alignItems: "center" }}>
-            <time>{new Date(post.publishedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</time>
+            <time>{new Date(post.publishedAt).toLocaleDateString(selectedLanguage === "en" ? "en-US" : "es-MX", { month: "long", day: "numeric", year: "numeric" })}</time>
             <span>·</span>
-            <span>{post.readTime} min read</span>
+            <span>{post.readTime} {text.readTime}</span>
           </div>
 
-          <div className="post-actions" aria-label="Post actions">
+          <div className="post-actions" aria-label={text.postActions}>
             {translationError && <span className="post-translation-error">{translationError}</span>}
 
             <LikeButton
               postId={post.id}
               totalLikes={likes?.totalLikes ?? 0}
               hasLiked={likes?.hasUserLiked ?? false}
+              language={selectedLanguage}
               onToggleLike={() => toggleLike(post.id)}
             />
           </div>
@@ -264,7 +301,6 @@ export default function PostDetail() {
           />
           <div>
             <div style={{ fontWeight: 600, marginBottom: 4 }}>{post.author.name}</div>
-            <div style={{ fontSize: "0.875rem", color: "var(--muted-fg)", lineHeight: 1.6 }}>{post.author.bio}</div>
           </div>
         </div>
       </div>
@@ -274,10 +310,12 @@ export default function PostDetail() {
         <div style={{ borderTop: "1px solid var(--border)", padding: "48px 24px 80px" }}>
           <div style={{ maxWidth: 1200, margin: "0 auto" }}>
             <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.375rem", fontWeight: 600, marginBottom: 28 }}>
-              More to read
+              {text.continueReading}
             </h2>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20 }}>
-              {related.map((p) => <PostCard key={p.id} post={p} />)}
+              {related.map((p) => (
+                <PostCard key={p.id} post={p} language={selectedLanguage} />
+              ))}
             </div>
           </div>
         </div>

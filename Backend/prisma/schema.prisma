@@ -58,6 +58,7 @@ model Image {
   id        String   @id @default(cuid())
   mimeType  String
   base64    String
+  alt       String   @default("")
   createdAt DateTime @default(now())
 }
 
@@ -66,6 +67,9 @@ model About {
   name           String
   headline       String
   bio            String
+  welcome        String       @default("")
+  aboutTitle     String       @default("")
+  aboutIntro     String       @default("")
   avatarImage    String
   handle         String
   email          String
