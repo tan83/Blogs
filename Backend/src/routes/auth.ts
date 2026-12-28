@@ -2,10 +2,10 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
+import { jwtSecret } from "../lib/jwtSecret.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
 
 router.post("/login", async (req: AuthRequest, res) => {
   const { email, password } = req.body ?? {};
@@ -26,7 +26,7 @@ router.post("/login", async (req: AuthRequest, res) => {
     return res.status(401).json({ message: "Invalid credentials" });
   }
 
-  const token = jwt.sign({ id: admin.id, email: admin.email }, JWT_SECRET, {
+  const token = jwt.sign({ id: admin.id, email: admin.email }, jwtSecret, {
     expiresIn: "7d",
   });
 

@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { AUTHOR, INITIAL_POSTS } from "../../frontend/src/data/posts.ts";
+import { AUTHOR } from "../../frontend/src/data/posts.ts";
 
 const prisma = new PrismaClient();
 
@@ -47,38 +47,14 @@ const EXPERIENCE_SEED = [
 ];
 
 async function main() {
-  const about = await prisma.about.findFirst();
-  const aboutAvatar = about?.avatarImage || AUTHOR.avatar;
+  const existingAbout = await prisma.about.findFirst();
+  const aboutAvatar = existingAbout?.avatarImage || AUTHOR.avatar;
 
   const author =
     (await prisma.author.findFirst({ where: { name: AUTHOR.name } })) ??
     (await prisma.author.create({ data: { ...AUTHOR, avatar: aboutAvatar } }));
 
   await prisma.author.update({ where: { id: author.id }, data: { ...AUTHOR, avatar: aboutAvatar } });
-
-  for (const post of INITIAL_POSTS) {
-    const publishedAt = new Date(`${post.publishedAt}T00:00:00.000Z`);
-    const data = {
-      title: post.title,
-      excerpt: post.excerpt,
-      content: post.content,
-      category: post.category,
-      tags: post.tags,
-      coverImage: post.coverImage,
-      publishedAt,
-      readTime: post.readTime,
-      status: post.status,
-      views: post.views,
-      featured: post.featured ?? false,
-      authorId: author.id,
-    };
-
-    await prisma.post.upsert({
-      where: { slug: post.slug },
-      update: data,
-      create: { slug: post.slug, ...data },
-    });
-  }
 
   const password = await bcrypt.hash("pass1234", 10);
   await prisma.admin.upsert({
