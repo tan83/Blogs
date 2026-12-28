@@ -5,7 +5,7 @@ import { AUTHOR } from "../../frontend/src/data/posts.ts";
 const prisma = new PrismaClient();
 
 const ABOUT_SEED = {
-  name: "Jonathan Salgado Vega",
+  name: AUTHOR.name,
   headline:
     "Arquitecto de soluciones digitales con foco en transformación empresarial, inteligencia artificial e hiperautomatización. Trabajo con el ecosistema Microsoft — Copilot Studio, Azure AI, Power Platform — y con tecnologías modernas de desarrollo como React y Python.",
   bio: "Escribo sobre lo que construyo, lo que aprendo y lo que me hace pensar. Este espacio es mi cuaderno técnico y personal.",
@@ -52,6 +52,7 @@ async function main() {
 
   const author =
     (await prisma.author.findFirst({ where: { name: AUTHOR.name } })) ??
+    (await prisma.author.findFirst({ where: { name: "Jonathan Salgado Vega" } })) ??
     (await prisma.author.create({ data: { ...AUTHOR, avatar: aboutAvatar } }));
 
   await prisma.author.update({ where: { id: author.id }, data: { ...AUTHOR, avatar: aboutAvatar } });

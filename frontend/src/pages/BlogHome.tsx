@@ -449,7 +449,7 @@ export default function BlogHome() {
   const authorName =
     about?.name?.trim() ||
     published[0]?.author.name ||
-    "Jonathan Salgado Vega"
+    "Lic. Jonathan Salgado Vega"
   const heroCopy =
     (blogLanguage === "en"
       ? translatedAbout?.welcome

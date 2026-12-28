@@ -5,9 +5,9 @@ export type PostWithAuthor = Prisma.PostGetPayload<{
   include: { author: true; _count: { select: { likes: true } } };
 }>;
 
-export type AboutForPosts = Prisma.AboutGetPayload<{}>;
+export type AboutForPosts = Pick<Prisma.AboutGetPayload<{}>, "name" | "avatarImage">;
 
-export function toPostDto(post: PostWithAuthor, aboutAvatar?: string) {
+export function toPostDto(post: PostWithAuthor, about?: AboutForPosts | null) {
   return {
     id: post.id,
     slug: post.slug,
@@ -24,8 +24,8 @@ export function toPostDto(post: PostWithAuthor, aboutAvatar?: string) {
     likesCount: post._count.likes,
     featured: post.featured,
     author: {
-      name: post.author.name,
-      avatar: aboutAvatar || post.author.avatar,
+      name: about?.name.trim() || post.author.name,
+      avatar: about?.avatarImage || post.author.avatar,
       bio: "",
       twitter: post.author.twitter,
     },

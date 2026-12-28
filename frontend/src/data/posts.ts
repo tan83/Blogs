@@ -24,7 +24,7 @@ export interface Post {
 }
 
 export const AUTHOR: Author = {
-  name: "Jonathan Salgado Vega",
+  name: "Lic. Jonathan Salgado Vega",
   avatar: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=120&h=120&fit=crop&auto=format",
   bio: "",
   twitter: "@jonathansalgadovega",

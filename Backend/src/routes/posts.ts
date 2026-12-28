@@ -279,10 +279,9 @@ router.get("/", async (_req, res) => {
       include: { author: true, _count: { select: { likes: true } } },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     }),
-    prisma.about.findFirst({ select: { avatarImage: true } }),
+    prisma.about.findFirst({ select: { name: true, avatarImage: true } }),
   ]);
-  const aboutAvatar = about?.avatarImage;
-  res.json(posts.map((p) => toPostDto(p, aboutAvatar)));
+  res.json(posts.map((p) => toPostDto(p, about)));
 });
 
 router.get("/admin", requireAuth, async (_req, res) => {
@@ -291,10 +290,9 @@ router.get("/admin", requireAuth, async (_req, res) => {
       include: { author: true, _count: { select: { likes: true } } },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     }),
-    prisma.about.findFirst({ select: { avatarImage: true } }),
+    prisma.about.findFirst({ select: { name: true, avatarImage: true } }),
   ]);
-  const aboutAvatar = about?.avatarImage;
-  res.json(posts.map((post) => toPostDto(post, aboutAvatar)));
+  res.json(posts.map((post) => toPostDto(post, about)));
 });
 
 // Translate post fields using Gemini.
@@ -360,10 +358,10 @@ router.get("/id/:id", requireAuth, async (req, res) => {
       where: { id: req.params.id },
       include: { author: true, _count: { select: { likes: true } } },
     }),
-    prisma.about.findFirst({ select: { avatarImage: true } }),
+    prisma.about.findFirst({ select: { name: true, avatarImage: true } }),
   ]);
   if (!post) return res.status(404).json({ message: "Post not found" });
-  res.json(toPostDto(post, about?.avatarImage));
+  res.json(toPostDto(post, about));
 });
 
 // Get a single post by slug (public)
@@ -373,10 +371,10 @@ router.get("/:slug", async (req, res) => {
       where: { slug: req.params.slug, status: "published" },
       include: { author: true, _count: { select: { likes: true } } },
     }),
-    prisma.about.findFirst({ select: { avatarImage: true } }),
+    prisma.about.findFirst({ select: { name: true, avatarImage: true } }),
   ]);
   if (!post) return res.status(404).json({ message: "Post not found" });
-  res.json(toPostDto(post, about?.avatarImage));
+  res.json(toPostDto(post, about));
 });
 
 // Create a post (admin only)
@@ -391,8 +389,8 @@ router.post("/", requireAuth, async (req: Request, res) => {
       data: buildCreateData(input, authorId),
       include: { author: true, _count: { select: { likes: true } } },
     });
-    const about = await prisma.about.findFirst({ select: { avatarImage: true } });
-    res.status(201).json(toPostDto(created, about?.avatarImage));
+    const about = await prisma.about.findFirst({ select: { name: true, avatarImage: true } });
+    res.status(201).json(toPostDto(created, about));
   } catch (error) {
     handleError(res, error);
   }
@@ -419,8 +417,8 @@ router.put("/:id", requireAuth, async (req: Request, res) => {
       data,
       include: { author: true, _count: { select: { likes: true } } },
     });
-    const about = await prisma.about.findFirst({ select: { avatarImage: true } });
-    res.json(toPostDto(updated, about?.avatarImage));
+    const about = await prisma.about.findFirst({ select: { name: true, avatarImage: true } });
+    res.json(toPostDto(updated, about));
   } catch (error) {
     handleError(res, error);
   }
