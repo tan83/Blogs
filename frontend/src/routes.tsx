@@ -8,6 +8,8 @@ import BlogHome from "@/pages/BlogHome"
 
 import PostDetail from "@/pages/PostDetail"
 
+import InterviewDetail from "@/pages/InterviewDetail"
+
 import AdminLogin from "@/pages/AdminLogin"
 
 import AdminDashboard from "@/pages/AdminDashboard"
@@ -28,6 +30,8 @@ export const router = createHashRouter([
       { index: true, Component: BlogHome },
 
       { path: "post/:slug", Component: PostDetail },
+
+      { path: "interview/:id", Component: InterviewDetail },
     ],
   },
 

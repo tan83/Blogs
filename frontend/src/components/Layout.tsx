@@ -210,6 +210,23 @@ export default function Layout() {
             <button
               className="site-nav-link"
               type="button"
+              onClick={() => navigateToSection("voces")}
+              style={{
+                padding: "6px 14px",
+                fontSize: "0.875rem",
+                color: "var(--muted-fg)",
+                border: 0,
+                font: "inherit",
+                cursor: "pointer",
+                borderRadius: 4,
+                transition: "color 0.15s",
+              }}
+            >
+              {language === "en" ? "Voices" : "Voces"}
+            </button>
+            <button
+              className="site-nav-link"
+              type="button"
               onClick={() => navigateToSection("sobre-mi")}
               style={{
                 padding: "6px 14px",

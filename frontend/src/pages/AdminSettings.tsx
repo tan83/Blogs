@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { markdownHtml, presentationHtml } from "@/lib/presentationHtml"
+
 import {
   parseSkillGroups,
   serializeSkillGroups,
   type SkillGroup,
 } from "@/lib/skillGroups"
+
 import { useAbout, type Experience } from "@/context/AboutContext"
 
 import { api } from "@/lib/api"
+
+import AdminInterviews from "@/pages/AdminInterviews"
 
 function readFileAsDataURL(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -74,11 +78,15 @@ function blurBorder(
 
 function Field({
   label,
+
   hint,
+
   children,
 }: {
   label: string
+
   hint?: string
+
   children: React.ReactNode
 }) {
   return (
@@ -89,7 +97,9 @@ function Field({
         <div
           style={{
             fontSize: "0.6875rem",
+
             color: "var(--muted-fg)",
+
             marginTop: 4,
           }}
         >
@@ -128,26 +138,40 @@ function saveButtonStyle(disabled: boolean): React.CSSProperties {
 
 function MarkdownEditor({
   value,
+
   onChange,
+
   label,
+
   placeholder,
 }: {
   value: string
+
   onChange: (value: string) => void
+
   label: string
+
   placeholder: string
 }) {
   const [activeTab, setActiveTab] = useState<"write" | "preview">("write")
+
   const previewHtml = useMemo(() => presentationHtml(value), [value])
 
   const tabStyle = (active: boolean): React.CSSProperties => ({
     padding: "7px 12px",
+
     border: 0,
+
     borderBottom: `2px solid ${active ? "var(--accent)" : "transparent"}`,
+
     background: "transparent",
+
     color: active ? "var(--foreground)" : "var(--muted-fg)",
+
     cursor: "pointer",
+
     font: "inherit",
+
     fontSize: "0.8125rem",
   })
 
@@ -155,15 +179,20 @@ function MarkdownEditor({
     <div
       style={{
         border: "1px solid var(--border)",
+
         borderRadius: 5,
+
         overflow: "hidden",
       }}
     >
       <div
         style={{
           display: "flex",
+
           gap: 4,
+
           padding: "0 8px",
+
           borderBottom: "1px solid var(--border)",
         }}
       >
@@ -191,10 +220,15 @@ function MarkdownEditor({
           rows={5}
           style={{
             ...inputStyle,
+
             display: "block",
+
             border: 0,
+
             borderRadius: 0,
+
             resize: "vertical",
+
             lineHeight: 1.65,
           }}
           onFocus={focusAccent}
@@ -214,8 +248,11 @@ function MarkdownEditor({
       <div
         style={{
           padding: "7px 12px",
+
           borderTop: "1px solid var(--border)",
+
           color: "var(--muted-fg)",
+
           fontSize: "0.6875rem",
         }}
       >
@@ -228,26 +265,40 @@ function MarkdownEditor({
 
 function HtmlEditor({
   value,
+
   onChange,
+
   label,
+
   placeholder,
 }: {
   value: string
+
   onChange: (value: string) => void
+
   label: string
+
   placeholder: string
 }) {
   const [activeTab, setActiveTab] = useState<"write" | "preview">("write")
+
   const previewHtml = useMemo(() => presentationHtml(value), [value])
 
   const tabStyle = (active: boolean): React.CSSProperties => ({
     padding: "7px 12px",
+
     border: 0,
+
     borderBottom: `2px solid ${active ? "var(--accent)" : "transparent"}`,
+
     background: "transparent",
+
     color: active ? "var(--foreground)" : "var(--muted-fg)",
+
     cursor: "pointer",
+
     font: "inherit",
+
     fontSize: "0.8125rem",
   })
 
@@ -255,15 +306,20 @@ function HtmlEditor({
     <div
       style={{
         border: "1px solid var(--border)",
+
         borderRadius: 5,
+
         overflow: "hidden",
       }}
     >
       <div
         style={{
           display: "flex",
+
           gap: 4,
+
           padding: "0 8px",
+
           borderBottom: "1px solid var(--border)",
         }}
       >
@@ -292,11 +348,17 @@ function HtmlEditor({
           spellCheck={false}
           style={{
             ...inputStyle,
+
             display: "block",
+
             border: 0,
+
             borderRadius: 0,
+
             resize: "vertical",
+
             lineHeight: 1.65,
+
             fontFamily: "var(--font-mono)",
           }}
           onFocus={focusAccent}
@@ -316,8 +378,11 @@ function HtmlEditor({
       <div
         style={{
           padding: "7px 12px",
+
           borderTop: "1px solid var(--border)",
+
           color: "var(--muted-fg)",
+
           fontSize: "0.6875rem",
         }}
       >
@@ -330,8 +395,11 @@ function HtmlEditor({
 
 type ExperienceFormValues = {
   role: string
+
   company: string
+
   period: string
+
   description: string
 }
 
@@ -425,9 +493,13 @@ function ExperienceRow({
       <div
         style={{
           padding: "16px 20px",
+
           borderBottom: "1px solid var(--border)",
+
           display: "flex",
+
           flexDirection: "column",
+
           gap: 10,
         }}
       >
@@ -480,12 +552,19 @@ function ExperienceRow({
             onClick={cancelEdit}
             style={{
               padding: "9px 16px",
+
               background: "var(--muted)",
+
               border: "1px solid var(--border)",
+
               borderRadius: 6,
+
               color: "var(--foreground)",
+
               fontSize: "0.875rem",
+
               cursor: "pointer",
+
               fontFamily: "var(--font-sans)",
             }}
           >
@@ -500,11 +579,17 @@ function ExperienceRow({
     <div
       style={{
         display: "flex",
+
         alignItems: "flex-start",
+
         justifyContent: "space-between",
+
         gap: 16,
+
         padding: "16px 20px",
+
         borderBottom: "1px solid var(--border)",
+
         transition: "background 0.1s",
       }}
       onMouseOver={(e) =>
@@ -518,8 +603,11 @@ function ExperienceRow({
         <div
           style={{
             fontSize: "0.75rem",
+
             color: "var(--muted-fg)",
+
             fontFamily: "var(--font-mono)",
+
             marginTop: 4,
           }}
         >
@@ -532,6 +620,7 @@ function ExperienceRow({
           className="prose-blog"
           style={{
             marginTop: 6,
+
             fontSize: "0.8125rem",
           }}
           dangerouslySetInnerHTML={{
@@ -544,12 +633,19 @@ function ExperienceRow({
           onClick={() => setEditing(true)}
           style={{
             padding: "5px 12px",
+
             background: "var(--muted)",
+
             border: "1px solid var(--border)",
+
             borderRadius: 5,
+
             color: "var(--foreground)",
+
             fontSize: "0.75rem",
+
             cursor: "pointer",
+
             fontFamily: "var(--font-sans)",
           }}
         >
@@ -586,9 +682,11 @@ function ExperienceRow({
 
 function AddExperienceForm({
   onAdd,
+
   onCancel,
 }: {
   onAdd: (data: ExperienceFormValues) => Promise<void>
+
   onCancel: () => void
 }) {
   const [role, setRole] = useState("")
@@ -613,8 +711,11 @@ function AddExperienceForm({
     try {
       await onAdd({
         role: role.trim(),
+
         company: company.trim(),
+
         period: period.trim(),
+
         description: description.trim(),
       })
     } catch (err) {
@@ -628,10 +729,15 @@ function AddExperienceForm({
     <div
       style={{
         padding: "16px 20px",
+
         borderBottom: "1px solid var(--border)",
+
         display: "flex",
+
         flexDirection: "column",
+
         gap: 10,
+
         backgroundColor: "var(--muted)",
       }}
     >
@@ -682,12 +788,19 @@ function AddExperienceForm({
           onClick={onCancel}
           style={{
             padding: "9px 16px",
+
             background: "var(--card)",
+
             border: "1px solid var(--border)",
+
             borderRadius: 6,
+
             color: "var(--foreground)",
+
             fontSize: "0.875rem",
+
             cursor: "pointer",
+
             fontFamily: "var(--font-sans)",
           }}
         >
@@ -701,9 +814,13 @@ function AddExperienceForm({
 export default function AdminSettings() {
   const {
     about,
+
     loading,
+
     error: loadError,
+
     refresh,
+
     updateProfile,
   } = useAbout()
 
@@ -747,9 +864,10 @@ export default function AdminSettings() {
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [activeTab, setActiveTab] = useState<
-    "principal" | "perfil" | "redes" | "cta"
-  >("principal")
+  const [activeTab, setActiveTab] =
+    useState<"principal" | "perfil" | "redes" | "cta" | "entrevistas">(
+      "principal",
+    )
 
   useEffect(() => {
     if (!about || initialized.current) return
@@ -821,7 +939,9 @@ export default function AdminSettings() {
         handle: handle.trim(),
 
         welcome: welcome.trim(),
+
         aboutTitle: aboutTitle.trim(),
+
         aboutIntro,
 
         email: email.trim(),
@@ -886,13 +1006,19 @@ export default function AdminSettings() {
   if (!about) {
     return (
       <div role="alert" style={{ padding: "32px 36px", flex: 1 }}>
-        <p>No se pudo cargar la configuración: {loadError || "Error desconocido."}</p>
-        <button type="button" onClick={() => void refresh()}>Reintentar</button>
+        <p>
+          No se pudo cargar la configuración:{" "}
+          {loadError || "Error desconocido."}
+        </p>
+        <button type="button" onClick={() => void refresh()}>
+          Reintentar
+        </button>
       </div>
     )
   }
 
   const normalizedSkills = serializeSkillGroups(skillGroups)
+
   const hasUnsavedChanges =
     initialized.current &&
     (name.trim() !== about.name ||
@@ -911,41 +1037,74 @@ export default function AdminSettings() {
 
   const tabs: Array<{ key: typeof activeTab; label: string }> = [
     { key: "principal", label: "Página principal" },
+
     { key: "perfil", label: "Perfil" },
+
     { key: "redes", label: "Redes y habilidades" },
+
     { key: "cta", label: "Llamado a la acción" },
+
+    { key: "entrevistas", label: "Entrevistas" },
   ]
 
   const tabStyle = (active: boolean): React.CSSProperties => ({
     padding: "8px 12px",
+
     border: `1px solid ${active ? "var(--accent)" : "var(--border)"}`,
+
     borderRadius: 6,
+
     background: active ? "var(--accent)" : "var(--card)",
+
     color: active ? "var(--accent-fg)" : "var(--muted-fg)",
+
     cursor: "pointer",
+
     fontSize: "0.8125rem",
+
     fontWeight: active ? 600 : 400,
   })
 
   const cardStyle: React.CSSProperties = {
     backgroundColor: "var(--card)",
+
     border: "1px solid var(--border)",
+
     borderRadius: 8,
+
     padding: 24,
   }
 
   return (
-    <div className="admin-settings" style={{ padding: "32px 36px", flex: 1, overflow: "auto" }}>
+    <div
+      className="admin-settings"
+      style={{ padding: "32px 36px", flex: 1, overflow: "auto" }}
+    >
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.625rem", fontWeight: 600, margin: 0 }}>
+        <h1
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "1.625rem",
+            fontWeight: 600,
+            margin: 0,
+          }}
+        >
           Configuración
         </h1>
-        <p style={{ color: "var(--muted-fg)", margin: "4px 0 0", fontSize: "0.875rem" }}>
+        <p
+          style={{
+            color: "var(--muted-fg)",
+            margin: "4px 0 0",
+            fontSize: "0.875rem",
+          }}
+        >
           Edita el contenido público desde secciones independientes.
         </p>
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+      <div
+        style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}
+      >
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -962,21 +1121,41 @@ export default function AdminSettings() {
       <div style={{ maxWidth: 720 }}>
         {activeTab === "principal" && (
           <section style={cardStyle}>
-            <h2 style={{ fontSize: "1rem", margin: "0 0 16px" }}>Página principal</h2>
+            <h2 style={{ fontSize: "1rem", margin: "0 0 16px" }}>
+              Página principal
+            </h2>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <Field label="Texto principal de la portada" hint="Aparece debajo de tu nombre en la página principal.">
+              <Field
+                label="Texto principal de la portada"
+                hint="Aparece debajo de tu nombre en la página principal."
+              >
                 <textarea
                   value={welcome}
                   onChange={(event) => setWelcome(event.target.value)}
                   rows={4}
                   maxLength={650}
-                  style={{ ...inputStyle, resize: "vertical", lineHeight: 1.55 }}
+                  style={{
+                    ...inputStyle,
+                    resize: "vertical",
+                    lineHeight: 1.55,
+                  }}
                 />
               </Field>
-              <Field label="Título del bloque «Sobre mí»" hint="Aparece en la sección «Sobre mí» de la página principal.">
-                <input value={aboutTitle} onChange={(event) => setAboutTitle(event.target.value)} maxLength={110} style={inputStyle} />
+              <Field
+                label="Título del bloque «Sobre mí»"
+                hint="Aparece en la sección «Sobre mí» de la página principal."
+              >
+                <input
+                  value={aboutTitle}
+                  onChange={(event) => setAboutTitle(event.target.value)}
+                  maxLength={110}
+                  style={inputStyle}
+                />
               </Field>
-              <Field label="Introducción breve de «Sobre mí»" hint="Aparece en el bloque «Sobre mí» de la página principal.">
+              <Field
+                label="Introducción breve de «Sobre mí»"
+                hint="Aparece en el bloque «Sobre mí» de la página principal."
+              >
                 <HtmlEditor
                   value={aboutIntro}
                   onChange={setAboutIntro}
@@ -992,37 +1171,121 @@ export default function AdminSettings() {
           <section style={cardStyle}>
             <h2 style={{ fontSize: "1rem", margin: "0 0 16px" }}>Perfil</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "64px minmax(0, 1fr)", alignItems: "center", gap: 14, border: "1px solid var(--border)", borderRadius: 12, padding: "14px 18px" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "64px minmax(0, 1fr)",
+                  alignItems: "center",
+                  gap: 14,
+                  border: "1px solid var(--border)",
+                  borderRadius: 12,
+                  padding: "14px 18px",
+                }}
+              >
                 {avatarImage ? (
-                  <img src={avatarImage} alt="Vista previa del perfil" style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover" }} />
+                  <img
+                    src={avatarImage}
+                    alt="Vista previa del perfil"
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: "50%",
+                      objectFit: "cover",
+                    }}
+                  />
                 ) : (
-                  <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--muted)" }} />
+                  <div
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: "50%",
+                      background: "var(--muted)",
+                    }}
+                  />
                 )}
                 <div>
                   <strong>{name || "Nombre completo"}</strong>
-                  <div style={{ color: "var(--muted-fg)", fontSize: "0.8125rem", marginTop: 4 }}>{handle || "@usuario"}</div>
+                  <div
+                    style={{
+                      color: "var(--muted-fg)",
+                      fontSize: "0.8125rem",
+                      marginTop: 4,
+                    }}
+                  >
+                    {handle || "@usuario"}
+                  </div>
                 </div>
               </div>
               <Field label="Nombre completo">
-                <input value={name} onChange={(event) => setName(event.target.value)} style={inputStyle} />
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  style={inputStyle}
+                />
               </Field>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 16,
+                }}
+              >
                 <Field label="Usuario / handle">
-                  <input value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="@usuario" style={inputStyle} />
+                  <input
+                    value={handle}
+                    onChange={(event) => setHandle(event.target.value)}
+                    placeholder="@usuario"
+                    style={inputStyle}
+                  />
                 </Field>
                 <Field label="Email de contacto">
-                  <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" style={inputStyle} />
+                  <input
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    type="email"
+                    style={inputStyle}
+                  />
                 </Field>
               </div>
               <Field label="Foto de perfil">
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" style={{ display: "none" }} onChange={(event) => event.target.files?.[0] && handleUpload(event.target.files[0])} />
-                  <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} style={{ ...saveButtonStyle(uploading), flexShrink: 0 }}>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    style={{ display: "none" }}
+                    onChange={(event) =>
+                      event.target.files?.[0] &&
+                      handleUpload(event.target.files[0])
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    style={{ ...saveButtonStyle(uploading), flexShrink: 0 }}
+                  >
                     {uploading ? "Subiendo…" : "Subir imagen"}
                   </button>
-                  <input value={avatarImage} onChange={(event) => setAvatarImage(event.target.value)} placeholder="URL de la imagen" style={{ ...inputStyle, flex: 1 }} />
+                  <input
+                    value={avatarImage}
+                    onChange={(event) => setAvatarImage(event.target.value)}
+                    placeholder="URL de la imagen"
+                    style={{ ...inputStyle, flex: 1 }}
+                  />
                 </div>
-                {uploadError && <div role="alert" style={{ color: "#EF4444", fontSize: "0.75rem", marginTop: 6 }}>{uploadError}</div>}
+                {uploadError && (
+                  <div
+                    role="alert"
+                    style={{
+                      color: "#EF4444",
+                      fontSize: "0.75rem",
+                      marginTop: 6,
+                    }}
+                  >
+                    {uploadError}
+                  </div>
+                )}
               </Field>
             </div>
           </section>
@@ -1030,20 +1293,46 @@ export default function AdminSettings() {
 
         {activeTab === "redes" && (
           <section style={cardStyle}>
-            <h2 style={{ fontSize: "1rem", margin: "0 0 16px" }}>Redes y habilidades</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <Field label="LinkedIn" hint="URL de tu perfil, por ejemplo linkedin.com/in/usuario">
-                <input value={linkedinUrl} onChange={(event) => setLinkedinUrl(event.target.value)} placeholder="https://www.linkedin.com/in/usuario" style={inputStyle} />
+            <h2 style={{ fontSize: "1rem", margin: "0 0 16px" }}>
+              Redes y habilidades
+            </h2>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 16,
+              }}
+            >
+              <Field
+                label="LinkedIn"
+                hint="URL de tu perfil, por ejemplo linkedin.com/in/usuario"
+              >
+                <input
+                  value={linkedinUrl}
+                  onChange={(event) => setLinkedinUrl(event.target.value)}
+                  placeholder="https://www.linkedin.com/in/usuario"
+                  style={inputStyle}
+                />
               </Field>
-              <Field label="GitHub" hint="URL de tu perfil, por ejemplo github.com/usuario">
-                <input value={githubUrl} onChange={(event) => setGithubUrl(event.target.value)} placeholder="https://github.com/usuario" style={inputStyle} />
+              <Field
+                label="GitHub"
+                hint="URL de tu perfil, por ejemplo github.com/usuario"
+              >
+                <input
+                  value={githubUrl}
+                  onChange={(event) => setGithubUrl(event.target.value)}
+                  placeholder="https://github.com/usuario"
+                  style={inputStyle}
+                />
               </Field>
             </div>
             <div style={{ marginTop: 16 }}>
               <div
                 style={{
                   display: "flex",
+
                   flexDirection: "column",
+
                   gap: 14,
                 }}
               >
@@ -1052,14 +1341,25 @@ export default function AdminSettings() {
                     key={`${group.title}-${index}`}
                     style={{
                       display: "grid",
+
                       gridTemplateColumns: "minmax(0, 1fr) auto",
+
                       gap: 10,
+
                       padding: 14,
+
                       border: "1px solid var(--border)",
+
                       borderRadius: 6,
                     }}
                   >
-                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 12,
+                      }}
+                    >
                       <Field label={`Grupo ${index + 1}`}>
                         <input
                           aria-label={`Título del grupo ${index + 1}`}
@@ -1087,9 +1387,13 @@ export default function AdminSettings() {
                                 itemIndex === index
                                   ? {
                                       ...item,
+
                                       skills: event.target.value
+
                                         .split(",")
+
                                         .map((skill) => skill.trim())
+
                                         .filter(Boolean),
                                     }
                                   : item,
@@ -1112,11 +1416,17 @@ export default function AdminSettings() {
                       title="Eliminar grupo"
                       style={{
                         alignSelf: "start",
+
                         padding: "6px 10px",
+
                         border: "1px solid var(--border)",
+
                         borderRadius: 5,
+
                         background: "var(--muted)",
+
                         color: "var(--muted-fg)",
+
                         cursor: "pointer",
                       }}
                     >
@@ -1129,16 +1439,23 @@ export default function AdminSettings() {
                   onClick={() =>
                     setSkillGroups((current) => [
                       ...current,
+
                       { title: "", skills: [] },
                     ])
                   }
                   style={{
                     alignSelf: "start",
+
                     padding: "8px 12px",
+
                     border: "1px solid var(--border)",
+
                     borderRadius: 5,
+
                     background: "var(--card)",
+
                     color: "var(--foreground)",
+
                     cursor: "pointer",
                   }}
                 >
@@ -1151,38 +1468,90 @@ export default function AdminSettings() {
 
         {activeTab === "cta" && (
           <section style={cardStyle}>
-            <h2 style={{ fontSize: "1rem", margin: "0 0 16px" }}>Llamado a la acción</h2>
+            <h2 style={{ fontSize: "1rem", margin: "0 0 16px" }}>
+              Llamado a la acción
+            </h2>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <Field label="Título">
-                <input value={ctaTitle} onChange={(event) => setCtaTitle(event.target.value)} style={inputStyle} />
+                <input
+                  value={ctaTitle}
+                  onChange={(event) => setCtaTitle(event.target.value)}
+                  style={inputStyle}
+                />
               </Field>
               <Field label="Texto">
-                <textarea value={ctaText} onChange={(event) => setCtaText(event.target.value)} rows={3} style={{ ...inputStyle, resize: "vertical" }} />
+                <textarea
+                  value={ctaText}
+                  onChange={(event) => setCtaText(event.target.value)}
+                  rows={3}
+                  style={{ ...inputStyle, resize: "vertical" }}
+                />
               </Field>
-              <Field label="Texto del botón" hint="El botón usará el email de contacto de la pestaña Perfil.">
-                <input value={ctaButtonLabel} onChange={(event) => setCtaButtonLabel(event.target.value)} style={inputStyle} />
+              <Field
+                label="Texto del botón"
+                hint="El botón usará el email de contacto de la pestaña Perfil."
+              >
+                <input
+                  value={ctaButtonLabel}
+                  onChange={(event) => setCtaButtonLabel(event.target.value)}
+                  style={inputStyle}
+                />
               </Field>
             </div>
           </section>
         )}
 
-        <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 20 }}>
-          <button
-            type="button"
-            onClick={handleSaveProfile}
-            disabled={saving || !name.trim() || !hasUnsavedChanges}
-            style={saveButtonStyle(saving || !name.trim() || !hasUnsavedChanges)}
+        {activeTab === "entrevistas" && <AdminInterviews />}
+
+        {activeTab !== "entrevistas" && (
+          <div
+            style={{
+              display: "flex",
+              gap: 12,
+              alignItems: "center",
+              marginTop: 20,
+            }}
           >
-            {saving
-              ? "Guardando…"
-              : hasUnsavedChanges
-                ? "Guardar configuración"
-                : "Sin cambios"}
-          </button>
-          {!hasUnsavedChanges && saved && <span role="status" style={{ color: "var(--accent)", fontSize: "0.8125rem" }}>Guardado</span>}
-          {hasUnsavedChanges && <span role="status" style={{ color: "var(--muted-fg)", fontSize: "0.8125rem" }}>Hay cambios sin guardar</span>}
-          {saveError && <span role="alert" style={{ color: "#EF4444", fontSize: "0.8125rem" }}>{saveError}</span>}
-        </div>
+            <button
+              type="button"
+              onClick={handleSaveProfile}
+              disabled={saving || !name.trim() || !hasUnsavedChanges}
+              style={saveButtonStyle(
+                saving || !name.trim() || !hasUnsavedChanges,
+              )}
+            >
+              {saving
+                ? "Guardando…"
+                : hasUnsavedChanges
+                  ? "Guardar configuración"
+                  : "Sin cambios"}
+            </button>
+            {!hasUnsavedChanges && saved && (
+              <span
+                role="status"
+                style={{ color: "var(--accent)", fontSize: "0.8125rem" }}
+              >
+                Guardado
+              </span>
+            )}
+            {hasUnsavedChanges && (
+              <span
+                role="status"
+                style={{ color: "var(--muted-fg)", fontSize: "0.8125rem" }}
+              >
+                Hay cambios sin guardar
+              </span>
+            )}
+            {saveError && (
+              <span
+                role="alert"
+                style={{ color: "#EF4444", fontSize: "0.8125rem" }}
+              >
+                {saveError}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

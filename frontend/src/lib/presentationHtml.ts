@@ -1,14 +1,14 @@
 import { marked } from "marked"
 import DOMPurify from "dompurify"
 
-const sanitizeOptions: DOMPurify.Config = {
+const sanitizeOptions = {
   USE_PROFILES: { html: true },
   FORBID_TAGS: ["style"],
   FORBID_ATTR: ["style"],
 }
 
 export function sanitizeHtml(value: string): string {
-  return DOMPurify.sanitize(value, sanitizeOptions)
+  return DOMPurify.sanitize(value, sanitizeOptions).toString()
 }
 
 export function markdownHtml(value: string): string {

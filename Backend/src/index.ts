@@ -5,6 +5,7 @@ import authRouter from "./routes/auth.js";
 import postsRouter from "./routes/posts.js";
 import imagesRouter from "./routes/images.js";
 import aboutRouter from "./routes/about.js";
+import interviewsRouter from "./routes/interviews.js";
 
 const app = express();
 const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? "0");
@@ -63,6 +64,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/posts", postsRouter);
 app.use("/api/images", imagesRouter);
 app.use("/api/about", aboutRouter);
+app.use("/api/interviews", interviewsRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ message: "Not found" });

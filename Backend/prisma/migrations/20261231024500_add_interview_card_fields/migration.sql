@@ -1,0 +1,3 @@
+ALTER TABLE "Interview"
+ADD COLUMN "summary" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "coverImage" TEXT NOT NULL DEFAULT '';
